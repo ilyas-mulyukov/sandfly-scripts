@@ -14,7 +14,7 @@
 local manifest = {
   id = 'youtube.clean-video-list',
   name = 'YouTube: Clean Actions',
-  version = '2.1',
+  version = '2.2',
   author = 'Ильяс; основа — YouTube video actions, Aaron Hewitt',
   minApiVersion = 2,
   testedApiVersion = 2,
@@ -116,9 +116,19 @@ local function cleanVideoRow(text)
   local rest = text:match('продолжительность:(.*)$')
   if not rest then return nil end
 
-  rest = rest:gsub('^[' .. NBSP .. '%s]+', '')
+  -- Пробелы и неразрывные пробелы в начале, сколько бы их ни было. Шаблон вида
+  -- «[\194\160%s]+» брать нельзя: Lua видит в нём отдельные байты, и первая же
+  -- «кавычка-ёлочка» (C2 AB) теряла стартовый байт — название превращалось в мусор.
+  local before
+  repeat
+    before = rest
+    rest = rest:gsub('^%s+', '')
+    rest = rest:gsub('^' .. NBSP, '')
+  until rest == before
   if rest == '' then return nil end
 
+  -- У трансляции длительности нет: «Воспроизвести видео ""». Тогда без запятой в начале.
+  if duration == '' then return rest end
   return duration .. ', ' .. rest
 end
 
@@ -197,15 +207,47 @@ local function rowActions(row)
   return grouped
 end
 
--- What a row read as one item says: the name of the item a double-tap presses, and the text in the
--- row that can't be clicked. Text already said, such as the channel in a video's name, is left out.
+-- Whether item sits inside outer. The buttons a video row shows — the channel link and the action
+-- menu — are inside the button a double-tap presses; a title that is a link of its own is not.
+local function inside(item, outer)
+  local node = item:parent()
+  for _ = 1, 30 do
+    if not node then return false end
+    if node == outer then return true end
+    node = node:parent()
+  end
+  return false
+end
+
+-- YouTube's own buttons in a row. They repeat the Actions menu and are not part of the row's text.
+local ACTIONS = { '^Перейти на канал', '^Меню действий', '^Go to channel', '^Action menu' }
+
+local function isAction(item)
+  local text = label(item)
+  for _, pattern in ipairs(ACTIONS) do
+    if text:find(pattern) then return true end
+  end
+  return false
+end
+
+-- What a row read as one item says: the name of the item a double-tap presses, the text in the row
+-- that can't be clicked, and the parts of the row that are links of their own, such as a title that
+-- YouTube lays out as a separate clickable element. Leaving those out left just the views and the
+-- date on some screens. Buttons and action buttons are left out, so the actions stay in the Actions
+-- menu. Text already said is left out too.
 local function rowText(row)
   local items = row:findAll({}, MAX_ROW_ITEMS)
   local pressed = pressedItem(items)
   local parts = {}
   for i = 2, #items do
     local inner = items[i]
-    local text = (inner == pressed or not inner.clickable) and label(inner) or ''
+    local button = string.sub(inner.className or '', -6) == 'Button'
+    local text = ''
+    if inner == pressed or not inner.clickable then
+      text = label(inner)
+    elseif not button and not isAction(inner) and (not pressed or not inside(inner, pressed)) then
+      text = label(inner)
+    end
     local said = text == ''
     for _, part in ipairs(parts) do
       if string.find(part, text, 1, true) then
