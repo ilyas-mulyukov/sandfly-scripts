@@ -23,11 +23,11 @@
 local manifest = {
   id = 'telegram-message-actions',
   name = 'Telegram: действия сообщения в Actions',
-  version = '0.2',
+  version = '0.3',
   author = 'Ильяс',
   minApiVersion = 2,
   testedApiVersion = 3,
-  description = 'Добавляет сообщению действия «Ответить», «Скопировать», «Переслать», «Поделиться» и «Показать расшифровку». Расшифровка и «Поделиться» нажимаются сразу, остальные — через меню параметров, которое скрипт открывает и закрывает сам.',
+  description = 'Добавляет сообщению действия «Ответить», «Копировать», «Переслать», «Закрепить», «Удалить», «Поделиться» и «Показать расшифровку» в порядке меню параметров. Расшифровка и «Поделиться» нажимаются сразу, остальные — через меню, которое скрипт открывает и закрывает сам.',
   apps = {
     'org.telegram.messenger',
     'org.telegram.messenger.web',
@@ -268,16 +268,29 @@ local FORWARD = {
   exact = { 'Переслать', 'Forward' },
   fragments = { 'ереслать', 'orward' },
 }
+local PIN = {
+  exact = { 'Закрепить', 'Открепить', 'Pin', 'Unpin' },
+  fragments = { 'акрепить', 'ткрепить' },
+}
+local DELETE = {
+  exact = { 'Удалить', 'Delete' },
+  fragments = { 'далить', 'elete' },
+}
 
+-- Порядок как в меню параметров сообщения: Ответить, Копировать, Переслать,
+-- Закрепить, Удалить. Список возвращается в этом порядке, SandFly добавляет
+-- его пункты друг за другом.
 sf.onActions(function(item)
   if not isMessage(item) then
     return nil
   end
   return {
     { title = 'Ответить', run = function(it) runMenuAction(it, 'Ответить', REPLY) end },
-    { title = 'Скопировать', run = function(it) runMenuAction(it, 'Скопировать', COPY) end },
+    { title = 'Копировать', run = function(it) runMenuAction(it, 'Копировать', COPY) end },
     { title = 'Переслать', run = function(it) runMenuAction(it, 'Переслать', FORWARD) end },
+    { title = 'Закрепить', run = function(it) runMenuAction(it, 'Закрепить', PIN) end },
+    { title = 'Удалить', run = function(it) runMenuAction(it, 'Удалить', DELETE) end },
   }
 end)
 
-print('Telegram: действия сообщения в Actions, версия 0.2 загружена')
+print('Telegram: действия сообщения в Actions, версия 0.3 загружена')
