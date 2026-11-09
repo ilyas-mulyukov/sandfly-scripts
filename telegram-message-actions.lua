@@ -1,17 +1,20 @@
--- Telegram (официальный): «Ответить», «Скопировать», «Переслать»,
--- «Поделиться» и «Показать расшифровку» — прямо в Actions сообщения.
+-- Telegram (официальный): действия сообщения.
 --
 -- В Nekogram у сообщения уже был список Actions, и скрипт только добавлял в
--- него две кнопки. В официальном Telegram такого списка нет: у сообщения есть
--- одно действие «Параметры сообщения», а ответ, копирование, пересылка и
--- «Поделиться» лежат в меню, которое оно открывает. Здесь каждый пункт меню
--- становится отдельным действием: скрипт сам открывает меню параметров и
--- нажимает в нём нужный пункт.
+-- него две кнопки. В официальном Telegram списка нет: у сообщения есть одно
+-- действие «Параметры сообщения», а ответ, копирование, пересылка и
+-- «Поделиться» лежат в меню, которое оно открывает.
 --
--- Цель появляется только после открытия меню, поэтому правила с actions тут не
--- годятся: у правила один клик по уже видимому элементу. Actions строит
--- sf.onActions — его run вызывается с сообщением и может ждать, пока меню
--- откроется.
+-- Дерево экрана показало, что не всё так просто:
+--   * у голосового сообщения внутри есть кнопка Button «Показать расшифровку
+--     звука», а у некоторых сообщений — ImageButton с описанием «Поделиться».
+--     Обе нажимаются напрямую, без меню параметров. Их скрипт прячет из свайпа
+--     и переносит в Actions сообщения обычными правилами.
+--   * «Ответить», «Скопировать» и «Переслать» в дереве сообщения не лежат —
+--     это только пункты меню параметров. Для них правило не годится: у правила
+--     один клик по уже видимому элементу. Поэтому их добавляет sf.onActions:
+--     его run вызывается с сообщением, открывает меню и может ждать, пока оно
+--     появится.
 --
 -- Надписи меню зависят от языка, поэтому каждый пункт ищется по нескольким
 -- вариантам: сначала точный текст, потом обрывок слова. Меню — отдельное окно
@@ -20,13 +23,100 @@
 local manifest = {
   id = 'telegram-message-actions',
   name = 'Telegram: действия сообщения в Actions',
-  version = '0.1',
+  version = '0.2',
   author = 'Ильяс',
-  minApiVersion = 3,
+  minApiVersion = 2,
   testedApiVersion = 3,
-  description = 'Добавляет сообщению действия «Ответить», «Скопировать», «Переслать», «Поделиться» и «Показать расшифровку»: скрипт сам открывает меню параметров сообщения и нажимает нужный пункт.',
-  apps = { 'org.telegram.messenger' },
+  description = 'Добавляет сообщению действия «Ответить», «Скопировать», «Переслать», «Поделиться» и «Показать расшифровку». Расшифровка и «Поделиться» нажимаются сразу, остальные — через меню параметров, которое скрипт открывает и закрывает сам.',
+  apps = {
+    'org.telegram.messenger',
+    'org.telegram.messenger.web',
+    'org.telegram.messenger.beta',
+    'ir.codelighthouse.telegram.beta',
+  },
   permissions = { 'screen', 'speech', 'actions', 'input' },
+  rules = {
+    -- Обе кнопки уходят из свайпа: остаются в дереве и переезжают в Actions.
+    -- Только Button: иначе правило задевает само сообщение, в тексте которого
+    -- встретилось слово «расшифровка».
+    {
+      match = {
+        className = 'Button',
+        textContains = 'асшифров',
+        inside = { role = 'list' },
+      },
+      hide = true,
+    },
+    {
+      match = {
+        className = 'Button',
+        textContains = 'ranscri',
+        inside = { role = 'list' },
+      },
+      hide = true,
+    },
+    {
+      match = {
+        className = 'ImageButton',
+        contentDescription = 'Поделиться',
+        inside = { role = 'list' },
+      },
+      hide = true,
+    },
+    {
+      match = {
+        className = 'ImageButton',
+        contentDescription = 'Share',
+        inside = { role = 'list' },
+      },
+      hide = true,
+    },
+
+    -- Расшифровка: кнопка лежит прямо в сообщении, жмём её без меню.
+    {
+      match = {
+        className = 'ViewGroup',
+        focusable = true,
+        has = { className = 'Button', textContains = 'асшифров' },
+      },
+      actions = {
+        { title = 'Показать расшифровку', click = { className = 'Button', textContains = 'асшифров' } },
+      },
+    },
+    {
+      match = {
+        className = 'ViewGroup',
+        focusable = true,
+        has = { className = 'Button', textContains = 'ranscri' },
+      },
+      actions = {
+        { title = 'Показать расшифровку', click = { className = 'Button', textContains = 'ranscri' } },
+      },
+    },
+
+    -- «Поделиться»: она есть не у каждого сообщения, поэтому правило сработает
+    -- только там, где кнопка действительно есть.
+    {
+      match = {
+        className = 'ViewGroup',
+        focusable = true,
+        has = { className = 'ImageButton', contentDescription = 'Поделиться' },
+      },
+      actions = {
+        { title = 'Поделиться', click = { className = 'ImageButton', contentDescription = 'Поделиться' } },
+      },
+    },
+    {
+      match = {
+        className = 'ViewGroup',
+        focusable = true,
+        has = { className = 'ImageButton', contentDescription = 'Share' },
+      },
+      actions = {
+        { title = 'Поделиться', click = { className = 'ImageButton', contentDescription = 'Share' } },
+      },
+    },
+  },
 }
 
 local MENU_TIMEOUT = 3000
@@ -34,12 +124,20 @@ local STEP = 150
 
 -- По этим обрывкам узнаётся действие «Параметры сообщения» в Actions.
 local OPTIONS_FRAGMENTS = {
-  'Message options',
   'Параметры сообщения',
+  'Message options',
   'араметры сообщ',
   'Действия с сообщ',
   'ействия с сообщ',
 }
+
+-- Действие в списке действий может быть строкой или таблицей { id, label }.
+local function actionLabel(action)
+  if type(action) == 'table' then
+    return action.label
+  end
+  return action
+end
 
 local function findOptionAction(item)
   local actions = item.actions
@@ -47,7 +145,7 @@ local function findOptionAction(item)
     return nil
   end
   for _, action in ipairs(actions) do
-    local label = action.label
+    local label = actionLabel(action)
     if label then
       for _, fragment in ipairs(OPTIONS_FRAGMENTS) do
         if label:find(fragment, 1, true) then
@@ -60,14 +158,7 @@ local function findOptionAction(item)
 end
 
 local function isMessage(item)
-  if not item then
-    return false
-  end
-  local class = item.className
-  if class and class:find('MessageCell', 1, true) then
-    return true
-  end
-  return findOptionAction(item) ~= nil
+  return item ~= nil and findOptionAction(item) ~= nil
 end
 
 -- Поиск в активном окне, а если там нет — во всех остальных окнах: меню
@@ -177,14 +268,6 @@ local FORWARD = {
   exact = { 'Переслать', 'Forward' },
   fragments = { 'ереслать', 'orward' },
 }
-local SHARE = {
-  exact = { 'Поделиться', 'Share' },
-  fragments = { 'оделиться', 'hare' },
-}
-local TRANSCRIBE = {
-  exact = { 'Расшифровать', 'Расшифровка', 'Транскрибировать', 'Transcribe' },
-  fragments = { 'асшифров', 'ранскриб', 'ranscri' },
-}
 
 sf.onActions(function(item)
   if not isMessage(item) then
@@ -194,9 +277,7 @@ sf.onActions(function(item)
     { title = 'Ответить', run = function(it) runMenuAction(it, 'Ответить', REPLY) end },
     { title = 'Скопировать', run = function(it) runMenuAction(it, 'Скопировать', COPY) end },
     { title = 'Переслать', run = function(it) runMenuAction(it, 'Переслать', FORWARD) end },
-    { title = 'Поделиться', run = function(it) runMenuAction(it, 'Поделиться', SHARE) end },
-    { title = 'Показать расшифровку', run = function(it) runMenuAction(it, 'Показать расшифровку', TRANSCRIBE) end },
   }
 end)
 
-print('Telegram: действия сообщения в Actions, версия 0.1 загружена')
+print('Telegram: действия сообщения в Actions, версия 0.2 загружена')
