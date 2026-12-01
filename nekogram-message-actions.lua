@@ -18,11 +18,6 @@
 -- задвоится. С версии 0.8 действия вообще не в правилах, а в хуке: только там
 -- можно задать их порядок.
 --
--- Версия 0.13: прыжок на отметку непрочитанных делается ещё и после смены
--- окна, с задержкой в полсекунды. Nekogram иногда раскладывает список раньше,
--- чем приходит изменение экрана с надписью отметки, и хука изменений не
--- хватает: событие уже прошло. Смена окна на название чата приходит всегда.
---
 -- Версия 0.12: подписи «группа» и «канал» в списке чатов снова на месте.
 -- В 0.11 они скрывались правилами, но в списке чатов это оказалось лишним:
 -- правила убраны, хук отметки непрочитанных и всё остальное не тронуты.
@@ -83,7 +78,7 @@
 local manifest = {
   id = 'nekogram-message-actions',
   name = 'Nekogram: кнопки сообщений в Actions',
-  version = '0.13',
+  version = '0.12',
   author = 'Ильяс',
   minApiVersion = 2,
   testedApiVersion = 5,
@@ -333,12 +328,11 @@ local function focusAtOrBelow(marker)
   return fb.top >= mb.top
 end
 
--- Прыжок на отметку. Пробуем его и по изменению экрана, и после смены окна:
--- в Nekogram список иногда раскладывается раньше, чем приходит изменение с
--- надписью отметки в нём, и тогда хука изменений мало — ждать нечего, событие
--- уже прошло. Смена окна на название чата приходит всегда, поэтому по ней мы
--- просто смотрим экран через полсекунды и переводим фокус, если отметка есть.
-local function jumpToUnread()
+sf.onContentChange(function(data)
+  local node = data and data.node
+  if not node or not isUnreadChange(node) then
+    return
+  end
   -- Одно и то же изменение приходит несколько раз: чаще раза в три секунды
   -- не пробуем.
   local now = nowMs()
@@ -349,7 +343,7 @@ local function jumpToUnread()
   sf.run(function()
     local marker = findUnreadMarker()
     -- Если ячейка ещё не разложена, ждём и пробуем ещё раз.
-    for _ = 1, 4 do
+    for _ = 1, 2 do
       if marker then
         break
       end
@@ -364,22 +358,6 @@ local function jumpToUnread()
     end
     unreadJumpPending = false
   end)
-end
-
-sf.onWindowChange(function(info)
-  local title = info and info.window
-  if title and unreadJumpTitle and title ~= unreadJumpTitle then
-    unreadJumpDone = false
-  end
-  sf.setTimeout(jumpToUnread, 500)
 end)
 
-sf.onContentChange(function(data)
-  local node = data and data.node
-  if not node or not isUnreadChange(node) then
-    return
-  end
-  jumpToUnread()
-end)
-
-print('Nekogram: кнопки сообщений в Actions, версия 0.13 загружена')
+print('Nekogram: кнопки сообщений в Actions, версия 0.12 загружена')
