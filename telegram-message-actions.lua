@@ -19,12 +19,6 @@
 -- вариантам: сначала точный текст, потом обрывок слова. Меню — отдельное окно
 -- поверх экрана, поэтому поиск идёт и по активному окну, и по остальным.
 --
--- Версия 0.28: в списке приложений появилась стабильная сборка Lighthouse
--- (ir.codelighthouse.telegram.web, база Telegram 13.3.1). Бета Lighthouse в
--- списке была с самого начала; теперь покрыты обе сборки, и скрипт ставится
--- на ту, что у человека в телефоне. Правила и хуки не менялись: Lighthouse —
--- форк официального Telegram, дерево у него то же, что у org.telegram.messenger.
---
 -- Версия 0.27: подписи «бот», «группа» и «канал» в списке чатов убираются
 -- хуком onSpeech, а не правилами. Тест 0.25 и 0.26 показал, что подпись не
 -- отдельный элемент: она лежит в начале описания самой строки чата. Правило
@@ -196,7 +190,7 @@
 local manifest = {
   id = 'telegram-message-actions',
   name = 'Telegram: действия сообщения в Actions',
-  version = '0.28',
+  version = '0.27',
   author = 'Ильяс',
   minApiVersion = 2,
   testedApiVersion = 5,
@@ -206,7 +200,6 @@ local manifest = {
     'org.telegram.messenger.web',
     'org.telegram.messenger.beta',
     'ir.codelighthouse.telegram.beta',
-    'ir.codelighthouse.telegram.web',
   },
   permissions = { 'screen', 'speech', 'actions', 'input' },
   rules = {
