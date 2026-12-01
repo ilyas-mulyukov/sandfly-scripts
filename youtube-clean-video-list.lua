@@ -14,11 +14,11 @@
 local manifest = {
   id = 'youtube.clean-video-list',
   name = 'YouTube: Clean Actions',
-  version = '2.2',
+  version = '2.3',
   author = 'Ильяс; основа — YouTube video actions, Aaron Hewitt',
   minApiVersion = 2,
   testedApiVersion = 2,
-  description = 'Читает строки видео в списках без «Воспроизвести видео», «на канале», «Перейти на канал» и «продолжительность:»: остаются длительность, название, канал, просмотры и дата. Элементы внутри каждого видео, микса, плейлиста, комментария и ответа уходят в меню Actions. Горячие клавиши YouTube на компьютере управляют плеером: K, J, L, M, F, C, I, Shift+N, Shift+P и 0–9; а с фокусом в плеере — пробел, стрелки, Home и End.',
+  description = 'Читает строки видео в списках без «Воспроизвести видео», «на канале», «Перейти на канал» и «продолжительность:»: остаются длительность, название, канал, просмотры и дата. Элементы внутри каждого видео, микса, плейлиста, комментария и ответа уходят в меню Actions, а кнопки, которые YouTube держит рядом со строкой видео, — тоже. Горячие клавиши YouTube на компьютере управляют плеером: K, J, L, M, F, C, I, Shift+N, Shift+P и 0–9; а с фокусом в плеере — пробел, стрелки, Home и End.',
   apps = { 'com.google.android.youtube', 'app.morphe.android.youtube' },
   permissions = { 'screen', 'actions', 'speech', 'input', 'system' },
   commands = {
@@ -54,6 +54,15 @@ local manifest = {
     -- The rows themselves are not inside a clickable item, so they stay.
     { match = { clickable = true, inside = { { clickable = true }, { id = 'results' } } }, hide = true },
     { match = { clickable = true, inside = { { clickable = true }, { id = 'section_list' } } }, hide = true },
+    -- В нынешней вёрстке кнопки видео стоят не внутри строки, а рядом с ней, в том же контейнере:
+    -- строка — единственный элемент, который можно нажать сам по себе, а «Перейти на канал»,
+    -- «Нравится», «Комментарии», «В плейлист» и «Меню действий» лежат рядом. Правило выше их
+    -- не берёт, поэтому убираем кнопки в списке отдельно: у строки класс не Button, её не тронет.
+    { match = { className = 'Button', inside = { id = 'results' } }, hide = true },
+    -- Под строкой YouTube показывает отдельными элементами описание канала (@имя), просмотры
+    -- и дату. Всё это уже есть в описании самой строки, так что в свайпе они лишние.
+    -- Условие «не прокручивается» оставляет в покое полки с видео и их списки: они прокручиваются.
+    { match = { className = 'View', focusable = true, clickable = false, scrollable = false, inside = { id = 'results' } }, hide = true },
     -- On phones, the items of a video, mix or Short sit side by side in a row that can't be clicked.
     -- The row is read as one item, and a double-tap presses its first clickable item, which opens
     -- the video. In a row with a heading, such as a shelf's title, a double-tap presses nothing.
@@ -186,13 +195,31 @@ local function pressedItem(items)
   return first
 end
 
+-- The clickable items that belong to a row: the ones inside it, or, when the row can be clicked
+-- itself and holds nothing clickable, the ones in the row's own container. YouTube lays a video's
+-- buttons out beside the row, in the container that holds the row, so they aren't found inside it.
+-- A container that is itself a list or can be clicked is left alone: it holds many rows.
+local function rowClicks(row)
+  local found = row:findAll({ clickable = true }, MAX_ROW_ACTIONS)
+  local count = 0
+  for _, inner in ipairs(found) do
+    if inner ~= row then count = count + 1 end
+  end
+  if count > 0 then return found end
+  local container = row:parent()
+  if not container or container.clickable or LISTS[shortId(container)] then return found end
+  local siblings = container:findAll({ clickable = true }, MAX_ROW_ACTIONS)
+  if #siblings > 1 then return siblings end
+  return found
+end
+
 -- The clickable items inside a row, other than the one a double-tap presses. Items in a group of
 -- their own, such as Like, Dislike and Reply of a comment, come first. A group without a name of
 -- its own is left out.
 local function rowActions(row)
   local pressed = not row.clickable and pressedItem(row:findAll({}, MAX_ROW_ITEMS)) or nil
   local grouped, others, seen = {}, {}, {}
-  for _, inner in ipairs(row:findAll({ clickable = true }, MAX_ROW_ACTIONS)) do
+  for _, inner in ipairs(rowClicks(row)) do
     local title = (inner ~= row and inner ~= pressed) and label(inner) or ''
     if title ~= '' and not seen[title] then
       seen[title] = true
