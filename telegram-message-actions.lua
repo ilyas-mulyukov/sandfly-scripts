@@ -19,6 +19,10 @@
 -- вариантам: сначала точный текст, потом обрывок слова. Меню — отдельное окно
 -- поверх экрана, поэтому поиск идёт и по активному окну, и по остальным.
 --
+-- Версия 0.29: в списке приложений снова стабильная сборка Lighthouse
+-- (ir.codelighthouse.telegram.web). Без её id скрипт в этой сборке не
+-- загружался вовсе: SandFly не знал, что скрипт относится к приложению.
+--
 -- Версия 0.27: подписи «бот», «группа» и «канал» в списке чатов убираются
 -- хуком onSpeech, а не правилами. Тест 0.25 и 0.26 показал, что подпись не
 -- отдельный элемент: она лежит в начале описания самой строки чата. Правило
@@ -190,7 +194,7 @@
 local manifest = {
   id = 'telegram-message-actions',
   name = 'Telegram: действия сообщения в Actions',
-  version = '0.27',
+  version = '0.29',
   author = 'Ильяс',
   minApiVersion = 2,
   testedApiVersion = 5,
@@ -200,6 +204,7 @@ local manifest = {
     'org.telegram.messenger.web',
     'org.telegram.messenger.beta',
     'ir.codelighthouse.telegram.beta',
+    'ir.codelighthouse.telegram.web',
   },
   permissions = { 'screen', 'speech', 'actions', 'input' },
   rules = {
@@ -766,4 +771,4 @@ sf.onSpeech(function(text)
   return stripTypeLabel(text)
 end)
 
-print('Telegram: действия в Actions, версия 0.27 загружена')
+print('Telegram: действия в Actions, версия 0.29 загружена')
