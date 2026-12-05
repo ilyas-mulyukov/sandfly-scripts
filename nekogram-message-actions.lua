@@ -18,6 +18,12 @@
 -- задвоится. С версии 0.8 действия вообще не в правилах, а в хуке: только там
 -- можно задать их порядок.
 --
+-- Версия 0.14: при открытии приложения фокус сразу встаёт на первый чат в
+-- списке чатов — чтение начинается с него, а не с верхних панелей. Строка
+-- чата узнаётся по действию «Предпросмотр чата», которое приложение отдаёт
+-- строке: в открытом чате таких строк нет, поэтому там прыжок не делается и
+-- отметку непрочитанных он не трогает.
+--
 -- Версия 0.12: подписи «группа» и «канал» в списке чатов снова на месте.
 -- В 0.11 они скрывались правилами, но в списке чатов это оказалось лишним:
 -- правила убраны, хук отметки непрочитанных и всё остальное не тронуты.
@@ -78,11 +84,11 @@
 local manifest = {
   id = 'nekogram-message-actions',
   name = 'Nekogram — ilyas-mulyukov',
-  version = '0.12',
+  version = '0.14',
   author = 'ilyas-mulyukov',
   minApiVersion = 2,
   testedApiVersion = 5,
-  description = 'При открытии чата переводит фокус на «Непрочитанные сообщения». Убирает «Поделиться», кнопку расшифровки и кнопку комментариев из свайпа по сообщениям Nekogram; расшифровка и комментарии — в Actions сообщения.',
+  description = 'При открытии приложения ставит фокус на первый чат в списке чатов; при открытии чата переводит фокус на «Непрочитанные сообщения». Убирает «Поделиться», кнопку расшифровки и кнопку комментариев из свайпа по сообщениям Nekogram; расшифровка и комментарии — в Actions сообщения.',
   apps = { 'tw.nekomimi.nekogram' },
   permissions = { 'screen', 'speech', 'actions', 'input' },
   rules = {
@@ -360,4 +366,82 @@ sf.onContentChange(function(data)
   end)
 end)
 
-print('Nekogram: кнопки сообщений в Actions, версия 0.12 загружена')
+-- Фокус на первый чат при открытии приложения. Приложение открывается не сразу
+-- на списке чатов, и список раскладывается не мгновенно, поэтому задача ждёт
+-- появления строки чата и переводит на неё фокус. Строку отличает от всего
+-- остального действие «Предпросмотр чата»: приложение отдаёт его именно строке
+-- чата. В открытом чате строк с таким действием нет — значит, прыжок туда не
+-- сработает и отметку непрочитанных он не тронет.
+local CHAT_PREVIEW_FRAGMENTS = {
+  'редпросмотр', -- Предпросмотр чата / предпросмотр
+  'review',      -- Chat preview / Preview: «review» входит в оба написания
+}
+
+-- Поле действия — то таблица { id, label }, то просто текст: как в скрипте для
+-- Telegram, проверяем оба вида.
+local function actionLabel(action)
+  if type(action) == 'table' then
+    return action.label
+  end
+  return action
+end
+
+local function isChatRow(item)
+  local actions = item.actions
+  if not actions then
+    return false
+  end
+  for _, action in ipairs(actions) do
+    local label = actionLabel(action)
+    if label then
+      for _, fragment in ipairs(CHAT_PREVIEW_FRAGMENTS) do
+        if label:find(fragment, 1, true) then
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
+-- Первая строка чата в порядке чтения. Верхние панели (меню, поиск) и кнопка
+-- нового сообщения действием предпросмотра не обладают, поэтому пропускаются.
+local function firstChatRow()
+  for _, query in ipairs({ { focusable = true }, { clickable = true } }) do
+    for _, item in ipairs(sf.screen.findAll(query, 100)) do
+      if isChatRow(item) then
+        return item
+      end
+    end
+  end
+  return nil
+end
+
+local chatJumpDone = false
+
+local function focusFirstChat()
+  if chatJumpDone then
+    return true
+  end
+  local row = firstChatRow()
+  if not row then
+    return false
+  end
+  row:focus()
+  chatJumpDone = true
+  return true
+end
+
+sf.onAppEnter(function()
+  chatJumpDone = false
+  sf.run(function()
+    for _ = 1, 10 do
+      if focusFirstChat() then
+        return
+      end
+      sf.sleep(200)
+    end
+  end)
+end)
+
+print('Nekogram: первый чат в фокусе, кнопки сообщений в Actions, версия 0.14 загружена')
