@@ -13,9 +13,9 @@
 
 local manifest = {
   id = 'youtube.clean-video-list',
-  name = 'YouTube: Clean Actions',
+  name = 'YouTube — @mulyukov_ilyas',
   version = '2.2',
-  author = 'Ильяс; основа — YouTube video actions, Aaron Hewitt',
+  author = '@mulyukov_ilyas; основа — YouTube video actions, Aaron Hewitt',
   minApiVersion = 2,
   testedApiVersion = 2,
   description = 'Читает строки видео в списках без «Воспроизвести видео», «на канале», «Перейти на канал» и «продолжительность:»: остаются длительность, название, канал, просмотры и дата. Элементы внутри каждого видео, микса, плейлиста, комментария и ответа уходят в меню Actions. Горячие клавиши YouTube на компьютере управляют плеером: K, J, L, M, F, C, I, Shift+N, Shift+P и 0–9; а с фокусом в плеере — пробел, стрелки, Home и End.',

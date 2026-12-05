@@ -18,9 +18,9 @@
 
 local manifest = {
   id = 'x-one-swipe-post',
-  name = 'X: один свайп — один пост',
+  name = 'X — @mulyukov_ilyas',
   version = '0.3',
-  author = 'Ильяс',
+  author = '@mulyukov_ilyas',
   minApiVersion = 2,
   testedApiVersion = 3,
   description = 'Прячет всё нажимаемое внутри постов X, чтобы свайп шёл от поста к посту, а действия оставались в Actions.',
