@@ -77,9 +77,9 @@
 
 local manifest = {
   id = 'nekogram-message-actions',
-  name = 'Nekogram — @mulyukov_ilyas',
+  name = 'Nekogram — ilyas-mulyukov',
   version = '0.12',
-  author = '@mulyukov_ilyas',
+  author = 'ilyas-mulyukov',
   minApiVersion = 2,
   testedApiVersion = 5,
   description = 'При открытии чата переводит фокус на «Непрочитанные сообщения». Убирает «Поделиться», кнопку расшифровки и кнопку комментариев из свайпа по сообщениям Nekogram; расшифровка и комментарии — в Actions сообщения.',
