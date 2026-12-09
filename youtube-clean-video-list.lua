@@ -14,7 +14,7 @@
 local manifest = {
   id = 'youtube.clean-video-list',
   name = 'YouTube, для новой версии — ilyas-mulyukov',
-  version = '2.3',
+  version = '2.4',
   author = 'ilyas-mulyukov; основа — YouTube video actions, Aaron Hewitt',
   minApiVersion = 2,
   testedApiVersion = 2,
@@ -55,21 +55,27 @@ local manifest = {
     { match = { clickable = true, inside = { { clickable = true }, { id = 'results' } } }, hide = true },
     { match = { clickable = true, inside = { { clickable = true }, { id = 'section_list' } } }, hide = true },
     -- В нынешней вёрстке кнопки видео стоят не внутри строки, а рядом с ней, в том же контейнере:
-    -- строка — единственный элемент, который можно нажать сам по себе, а «Перейти на канал»,
-    -- «Нравится», «Комментарии», «В плейлист» и «Меню действий» лежат рядом. Правило выше их
-    -- не берёт, поэтому убираем кнопки в списке отдельно: у строки класс не Button, её не тронет.
-    { match = { className = 'Button', inside = { id = 'results' } }, hide = true },
+    -- «Перейти на канал», «Нравится», «Комментарии», «В плейлист» и «Меню действий». Правило выше
+    -- их не берёт, поэтому убираем кнопки в списке отдельно. Но во вкладках канала (Видео,
+    -- Трансляции, Записи) строкой видео тоже служит кнопка, и убрать её нельзя. Отличаем строку
+    -- по долгому нажатию (у неё оно есть, у кнопок действий нет), а кнопки сортировки
+    -- «Новые / Популярные / Старые» — по тому, что они переключатели.
+    { match = { className = 'Button', checkable = false, longClickable = false, inside = { id = 'results' } }, hide = true },
     -- Под строкой YouTube показывает отдельными элементами описание канала (@имя), просмотры
     -- и дату. Всё это уже есть в описании самой строки, так что в свайпе они лишние.
-    -- Условие «не прокручивается» оставляет в покое полки с видео и их списки: они прокручиваются.
-    { match = { className = 'View', focusable = true, clickable = false, scrollable = false, inside = { id = 'results' } }, hide = true },
+    -- Класс SandFly сравнивает по концу имени, поэтому пишем его целиком: короткое «View»
+    -- поймало бы и RecyclerView — вложенный список вместе со всем содержимым, и экран опустел бы.
+    { match = { className = 'android.view.View', focusable = true, clickable = false, scrollable = false, inside = { id = 'results' } }, hide = true },
     -- On phones, the items of a video, mix or Short sit side by side in a row that can't be clicked.
     -- The row is read as one item, and a double-tap presses its first clickable item, which opens
     -- the video. In a row with a heading, such as a shelf's title, a double-tap presses nothing.
-    { match = { focusable = true, clickable = false, scrollable = false, inside = { id = 'results' }, has = { heading = true } }, group = true, activate = { heading = true } },
-    { match = { focusable = true, clickable = false, scrollable = false, inside = { id = 'section_list' }, has = { heading = true } }, group = true, activate = { heading = true } },
-    { match = { focusable = true, clickable = false, scrollable = false, inside = { id = 'results' }, has = { clickable = true } }, group = true, activate = { clickable = true } },
-    { match = { focusable = true, clickable = false, scrollable = false, inside = { id = 'section_list' }, has = { clickable = true } }, group = true, activate = { clickable = true } },
+    -- Условие «роль view_group» держит правило подальше от прокручиваемых списков: список видео
+    -- сам лежит в списке вкладки и похож на такую строку, но, схлопнутый в один элемент, он
+    -- прячет все свои видео.
+    { match = { role = 'view_group', focusable = true, clickable = false, scrollable = false, inside = { id = 'results' }, has = { heading = true } }, group = true, activate = { heading = true } },
+    { match = { role = 'view_group', focusable = true, clickable = false, scrollable = false, inside = { id = 'section_list' }, has = { heading = true } }, group = true, activate = { heading = true } },
+    { match = { role = 'view_group', focusable = true, clickable = false, scrollable = false, inside = { id = 'results' }, has = { clickable = true } }, group = true, activate = { clickable = true } },
+    { match = { role = 'view_group', focusable = true, clickable = false, scrollable = false, inside = { id = 'section_list' }, has = { clickable = true } }, group = true, activate = { clickable = true } },
     { id = 'contextual_menu_anchor', hide = true },
   },
 }
