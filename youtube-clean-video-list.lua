@@ -14,10 +14,10 @@
 local manifest = {
   id = 'youtube.clean-video-list',
   name = 'YouTube, для новой версии — ilyas-mulyukov',
-  version = '2.4',
+  version = '2.5',
   author = 'ilyas-mulyukov; основа — YouTube video actions, Aaron Hewitt',
-  minApiVersion = 2,
-  testedApiVersion = 2,
+  minApiVersion = 6,
+  testedApiVersion = 6,
   description = 'Читает строки видео в списках без «Воспроизвести видео», «на канале», «Перейти на канал» и «продолжительность:»: остаются длительность, название, канал, просмотры и дата. Элементы внутри каждого видео, микса, плейлиста, комментария и ответа уходят в меню Actions, а кнопки, которые YouTube держит рядом со строкой видео, — тоже. Горячие клавиши YouTube на компьютере управляют плеером: K, J, L, M, F, C, I, Shift+N, Shift+P и 0–9; а с фокусом в плеере — пробел, стрелки, Home и End.',
   apps = { 'com.google.android.youtube', 'app.morphe.android.youtube' },
   permissions = { 'screen', 'actions', 'speech', 'input', 'system' },
@@ -56,11 +56,12 @@ local manifest = {
     { match = { clickable = true, inside = { { clickable = true }, { id = 'section_list' } } }, hide = true },
     -- В нынешней вёрстке кнопки видео стоят не внутри строки, а рядом с ней, в том же контейнере:
     -- «Перейти на канал», «Нравится», «Комментарии», «В плейлист» и «Меню действий». Правило выше
-    -- их не берёт, поэтому убираем кнопки в списке отдельно. Но во вкладках канала (Видео,
-    -- Трансляции, Записи) строкой видео тоже служит кнопка, и убрать её нельзя. Отличаем строку
-    -- по долгому нажатию (у неё оно есть, у кнопок действий нет), а кнопки сортировки
-    -- «Новые / Популярные / Старые» — по тому, что они переключатели.
-    { match = { className = 'Button', checkable = false, longClickable = false, inside = { id = 'results' } }, hide = true },
+    -- их не берёт, поэтому убираем кнопки в списке отдельно. Строка видео сама тоже кнопка, и в
+    -- ленте у неё longClickable = false — по долгому нажатию её от кнопок действий не отличить
+    -- (в 2.4 это прятало все строки ленты). Отличаем по описанию: кнопки действий начинаются
+    -- с тех же слов, что в ACTIONS. Остальные кнопки строки, например сортировка «Новые /
+    -- Популярные / Старые» (они переключатели), остаются на месте.
+    { match = { className = 'Button', checkable = false, inside = { id = 'results' }, matches = '^(Перейти на канал|Меню действий|Каналы соавторов|Go to channel|Action menu|Collaborator)', field = 'contentDescription' }, hide = true },
     -- Под строкой YouTube показывает отдельными элементами описание канала (@имя), просмотры
     -- и дату. Всё это уже есть в описании самой строки, так что в свайпе они лишние.
     -- Класс SandFly сравнивает по концу имени, поэтому пишем его целиком: короткое «View»
@@ -253,7 +254,7 @@ local function inside(item, outer)
 end
 
 -- YouTube's own buttons in a row. They repeat the Actions menu and are not part of the row's text.
-local ACTIONS = { '^Перейти на канал', '^Меню действий', '^Go to channel', '^Action menu' }
+local ACTIONS = { '^Перейти на канал', '^Меню действий', '^Каналы соавторов', '^Go to channel', '^Action menu', '^Collaborator' }
 
 local function isAction(item)
   local text = label(item)
