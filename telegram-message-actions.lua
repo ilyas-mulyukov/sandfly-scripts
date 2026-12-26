@@ -237,7 +237,7 @@
 local manifest = {
   id = 'telegram-message-actions',
   name = 'Telegram — ilyas-mulyukov',
-  version = '0.36',
+  version = '0.37',
   author = 'ilyas-mulyukov',
   minApiVersion = 6,
   testedApiVersion = 6,
@@ -247,6 +247,7 @@ local manifest = {
     'org.telegram.messenger.web',
     'org.telegram.messenger.beta',
     'ir.codelighthouse.telegram.beta',
+    'com.tgaccessible.messenger',
   },
   permissions = { 'screen', 'speech', 'actions', 'input' },
   rules = {
@@ -951,4 +952,4 @@ sf.onSpeech(function(text)
   return stripTypeLabel(text)
 end)
 
-print('Telegram: действия в Actions, версия 0.36 загружена')
+print('Telegram: действия в Actions, версия 0.37 загружена')
