@@ -14,7 +14,7 @@
 local manifest = {
   id = 'youtube.clean-video-list',
   name = 'YouTube, для новой версии — ilyas-mulyukov',
-  version = '2.5',
+  version = '2.6',
   author = 'ilyas-mulyukov; основа — YouTube video actions, Aaron Hewitt',
   minApiVersion = 6,
   testedApiVersion = 6,
@@ -59,9 +59,10 @@ local manifest = {
     -- их не берёт, поэтому убираем кнопки в списке отдельно. Строка видео сама тоже кнопка, и в
     -- ленте у неё longClickable = false — по долгому нажатию её от кнопок действий не отличить
     -- (в 2.4 это прятало все строки ленты). Отличаем по описанию: кнопки действий начинаются
-    -- с тех же слов, что в ACTIONS. Остальные кнопки строки, например сортировка «Новые /
-    -- Популярные / Старые» (они переключатели), остаются на месте.
-    { match = { className = 'Button', checkable = false, inside = { id = 'results' }, matches = '^(Перейти на канал|Меню действий|Каналы соавторов|Go to channel|Action menu|Collaborator)', field = 'contentDescription' }, hide = true },
+    -- с тех же слов, что в ACTIONS. Туда же — кнопки действий поста сообщества: «Нравится»,
+    -- «Не нравится», «Оставить комментарий» и их английские варианты. Остальные кнопки строки,
+    -- например сортировка «Новые / Популярные / Старые» (они переключатели), остаются на месте.
+    { match = { className = 'Button', checkable = false, inside = { id = 'results' }, matches = '^(Перейти на канал|Меню действий|Каналы соавторов|Нравится|Не нравится|Оставить комментарий|Комментарии|Go to channel|Action menu|Collaborator|Like|Dislike|Add a comment|Leave a comment|Comments)', field = 'contentDescription' }, hide = true },
     -- Под строкой YouTube показывает отдельными элементами описание канала (@имя), просмотры
     -- и дату. Всё это уже есть в описании самой строки, так что в свайпе они лишние.
     -- Класс SandFly сравнивает по концу имени, поэтому пишем его целиком: короткое «View»
@@ -254,7 +255,7 @@ local function inside(item, outer)
 end
 
 -- YouTube's own buttons in a row. They repeat the Actions menu and are not part of the row's text.
-local ACTIONS = { '^Перейти на канал', '^Меню действий', '^Каналы соавторов', '^Go to channel', '^Action menu', '^Collaborator' }
+local ACTIONS = { '^Перейти на канал', '^Меню действий', '^Каналы соавторов', '^Нравится', '^Не нравится', '^Оставить комментарий', '^Комментарии', '^Go to channel', '^Action menu', '^Collaborator', '^Like', '^Dislike', '^Add a comment', '^Leave a comment', '^Comments' }
 
 local function isAction(item)
   local text = label(item)
